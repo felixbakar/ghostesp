@@ -948,6 +948,9 @@ void app_main(void) {
 
     ESP_LOGI(TAG, "Initializing Settings");
     MEASURE_INIT_RAM("Settings init", settings_init(&G_Settings));
+    #if CONFIG_NAVEE_DUAL_MODE
+    app_mode_start_boot_watcher();
+#endif
 #ifdef CONFIG_HAS_BADBLE
     MEASURE_INIT_RAM("BadBLE Manager", badble_manager_init());
 #endif
