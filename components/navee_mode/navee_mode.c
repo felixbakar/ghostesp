@@ -1,4 +1,12 @@
 #include "navee_mode.h"
+#include "sdkconfig.h"
+
+// Only compiled on the NAVEE board. On every other GhostESP target this file is
+// empty, so the WebSocket/Wi-Fi code here never has to build where the httpd WS
+// support (CONFIG_HTTPD_WS_SUPPORT) is off. navee_mode_run() is only *called*
+// under the same guard in app_main, so there is no undefined reference.
+#if CONFIG_NAVEE_DUAL_MODE
+
 #include "navee_cmd.h"
 #include "navee_pairing.h"
 #include "app_mode.h"
@@ -185,7 +193,7 @@ static ws_client_t *client_alloc(int fd) {
 typedef struct { httpd_handle_t hd; int fd; char *text; } send_arg_t;
 static void send_async_cb(void *arg) {
     send_arg_t *s = (send_arg_t *)arg;
-    httpd_ws_frame_t f = { .type = HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)s->text, .len = strlen(s->text) };
+    httpd_ws_frame_t f = { .final = true, .type = HTTPD_WS_TYPE_TEXT, .payload = (uint8_t *)s->text, .len = strlen(s->text) };
     httpd_ws_send_frame_async(s->hd, s->fd, &f);
     free(s->text);
     free(s);
@@ -378,3 +386,5 @@ void navee_mode_run(void) {
         }
     }
 }
+
+#endif // CONFIG_NAVEE_DUAL_MODE
