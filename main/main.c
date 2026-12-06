@@ -718,6 +718,12 @@ static void deferred_sd_init_task(void *arg) {
 }
 
 void app_main(void) {
+#if CONFIG_NAVEE_DUAL_MODE
+    if (app_mode_boot_select() == APP_MODE_NAVEE) {
+        navee_mode_run();   // självständigt NAVEE-läge; återvänder aldrig
+    }
+    app_mode_start_boot_watcher();   // Wireless Research: håll BOOT för att byta tillbaka
+#endif
 #if defined(CONFIG_IDF_TARGET_ESP32) && defined(CONFIG_BT_ENABLED)
     /* BLE is only used on demand, but the Classic BT controller's ~15KB DRAM
      * is otherwise held until the first ble_init(). Nothing uses Classic BT
