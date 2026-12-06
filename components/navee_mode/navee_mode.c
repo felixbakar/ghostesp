@@ -43,8 +43,6 @@ EMBED(sim_js);
 EMBED(views_js);
 EMBED(console_js);
 EMBED(transport_js);
-EMBED(favicon_png);
-EMBED(apple_touch_icon_png);
 
 typedef struct { const char *uri; const uint8_t *start; const uint8_t *end; const char *ctype; } asset_t;
 static const asset_t s_assets[] = {
@@ -56,10 +54,6 @@ static const asset_t s_assets[] = {
     { "/js/views.js",                  views_js_start,         views_js_end,         "text/javascript" },
     { "/js/console.js",                console_js_start,       console_js_end,       "text/javascript" },
     { "/js/transport.js",              transport_js_start,     transport_js_end,     "text/javascript" },
-    { "/favicon.png",                  favicon_png_start,      favicon_png_end,      "image/png" },
-    { "/favicon.ico",                  favicon_png_start,      favicon_png_end,      "image/png" },
-    { "/apple-touch-icon.png",         apple_touch_icon_png_start, apple_touch_icon_png_end, "image/png" },
-    { "/apple-touch-icon-precomposed.png", apple_touch_icon_png_start, apple_touch_icon_png_end, "image/png" },
 };
 
 // ----- WebSocket client table -----
