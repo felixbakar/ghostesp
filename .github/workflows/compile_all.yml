@@ -43,7 +43,7 @@ jobs:
           - { name: "esp32c3-generic",         idf_target: "esp32c3", sdkconfig_file: "configs/sdkconfig.default.esp32c3",                 zip_name: "esp32c3-generic.zip" }
           - { name: "esp32c5-generic",         idf_target: "esp32c5", sdkconfig_file: "configs/sdkconfig.default.esp32c5",                 zip_name: "esp32c5-generic-v01.zip" }
           - { name: "esp32c6-generic",         idf_target: "esp32c6", sdkconfig_file: "configs/sdkconfig.default.esp32c6",                 zip_name: "esp32c6-generic.zip" }
-                    - { name: "waveshare-c6-navee",      idf_target: "esp32c6", sdkconfig_file: "configs/sdkconfig.waveshare_c6_navee",             zip_name: "waveshare-c6-navee.zip", ota: true }
+          - { name: "waveshare-c6-navee",      idf_target: "esp32c6", sdkconfig_file: "configs/sdkconfig.waveshare_c6_navee",             zip_name: "waveshare-c6-navee.zip", ota: true }
           - { name: "CrowPanel Advanced P4 7/9/10.1-inch", idf_target: "esp32p4", sdkconfig_file: "configs/sdkconfig.crowpanel_advanced_p4_mipi_1024x600", zip_name: "CrowPanel_Advanced_P4_7_9_10.1inch.zip" }
           - { name: "CrowPanel Advanced P4 7/9/10.1-inch v1.1", idf_target: "esp32p4", sdkconfig_file: "configs/sdkconfig.crowpanel_advanced_p4_mipi_1024x600_v11", zip_name: "CrowPanel_Advanced_P4_7_9_10.1inch_v1.1.zip" }
           - { name: "CrowPanel Advanced P4 5-inch", idf_target: "esp32p4", sdkconfig_file: "configs/sdkconfig.crowpanel_advanced_p4_rgb_800x480", zip_name: "CrowPanel_Advanced_P4_5inch.zip" }
