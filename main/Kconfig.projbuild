@@ -2341,6 +2341,14 @@ menu "Ghost ESP Options"
                 Without this the server can only serve a certificate that was
                 made elsewhere.
 
+				    config NAVEE_DUAL_MODE
+        bool "Enable NAVEE + Wireless Research dual personality"
+        default n
+        help
+            One flashed image that boots either as NAVEE Control or as
+            Wireless Research, switched by a 3 s hold on the BOOT button.
+            Only set by configs/sdkconfig.waveshare_c6_navee.
+
     endmenu
 
 endmenu
