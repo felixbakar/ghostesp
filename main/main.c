@@ -44,6 +44,7 @@
 #if !defined(CONFIG_IDF_TARGET_ESP32S2) && !defined(GHOSTESP_NO_NATIVE_BLE)
 #include "managers/ble_manager.h"
 #include "app_mode.h"
+#include "navee_mode.h"
 #include "managers/ble_bridge_manager.h"
 #endif
 #include <esp_log.h>
