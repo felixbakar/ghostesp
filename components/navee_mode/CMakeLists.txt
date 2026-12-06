@@ -24,6 +24,5 @@ idf_component_register(
         "views.js"
         "console.js"
         "transport.js"
-        "favicon.png"
-        "apple-touch-icon.png"
+        
 )
