@@ -6,72 +6,53 @@
 
 #include "esp_log.h"
 #include "esp_system.h"
-#include "nvs.h"
-#include "nvs_flash.h"
+#include "esp_attr.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
 static const char *TAG = "app_mode";
 
-// BOOT button on the Waveshare ESP32-C6-LCD-1.47 is GPIO9 (the strapping pin).
-// We only ever READ it after boot, so holding it while running cannot trigger
-// ROM download mode — that only happens if it is held across a reset.
 #ifndef CONFIG_NAVEE_BOOT_GPIO
 #define CONFIG_NAVEE_BOOT_GPIO 9
 #endif
-#define NAVEE_BOOT_GPIO       ((gpio_num_t)CONFIG_NAVEE_BOOT_GPIO)
-#define NAVEE_HOLD_MS         3000   // long-press threshold to switch personality
-#define NAVEE_POLL_MS         50
-#define NAVEE_ACTIVE_LEVEL    0      // BOOT reads LOW when pressed (pull-up)
+#define NAVEE_BOOT_GPIO    ((gpio_num_t)CONFIG_NAVEE_BOOT_GPIO)
+#define NAVEE_HOLD_MS      3000
+#define NAVEE_POLL_MS      50
+#define NAVEE_ACTIVE_LEVEL 0
 
-#define NVS_NS   "app"
-#define NVS_KEY  "mode"
+#define RTC_MAGIC 0x6E56456Eu
+static RTC_NOINIT_ATTR uint32_t s_rtc_magic;
+static RTC_NOINIT_ATTR uint32_t s_rtc_mode;
 
-app_mode_t app_mode_get(void) {
-    nvs_handle_t h;
-    if (nvs_open(NVS_NS, NVS_READONLY, &h) != ESP_OK) {
-        return APP_MODE_NAVEE;
+static app_mode_t s_current = APP_MODE_NAVEE;
+
+app_mode_t app_mode_boot_select(void) {
+    esp_reset_reason_t r = esp_reset_reason();
+    if (r == ESP_RST_SW && s_rtc_magic == RTC_MAGIC && s_rtc_mode == APP_MODE_WIRELESS) {
+        s_current = APP_MODE_WIRELESS;
+    } else {
+        s_current = APP_MODE_NAVEE;
+        s_rtc_magic = RTC_MAGIC;
+        s_rtc_mode = APP_MODE_NAVEE;
     }
-    uint8_t v = APP_MODE_NAVEE;
-    esp_err_t err = nvs_get_u8(h, NVS_KEY, &v);
-    nvs_close(h);
-    if (err != ESP_OK) {
-        return APP_MODE_NAVEE;
-    }
-    return (v == APP_MODE_WIRELESS) ? APP_MODE_WIRELESS : APP_MODE_NAVEE;
+    ESP_LOGI(TAG, "boot personality = %s", app_mode_name(s_current));
+    return s_current;
 }
 
-bool app_mode_set(app_mode_t mode) {
-    nvs_handle_t h;
-    if (nvs_open(NVS_NS, NVS_READWRITE, &h) != ESP_OK) {
-        return false;
-    }
-    esp_err_t err = nvs_set_u8(h, NVS_KEY, (uint8_t)mode);
-    if (err == ESP_OK) {
-        err = nvs_commit(h);
-    }
-    nvs_close(h);
-    return err == ESP_OK;
-}
-
-void app_mode_request_switch(void) {
-    app_mode_t next = (app_mode_get() == APP_MODE_NAVEE) ? APP_MODE_WIRELESS
-                                                         : APP_MODE_NAVEE;
-    ESP_LOGW(TAG, "BOOT held - switching to %s and rebooting", app_mode_name(next));
-    if (!app_mode_set(next)) {
-        ESP_LOGE(TAG, "failed to persist mode; not rebooting");
-        return;
-    }
-    // Give the log a moment to flush over USB-serial, then restart. The user
-    // has to release BOOT to see the new personality, so GPIO9 is high again
-    // at the reset and ROM download mode is never entered.
-    vTaskDelay(pdMS_TO_TICKS(150));
-    esp_restart();
-}
+app_mode_t app_mode_current(void) { return s_current; }
 
 const char *app_mode_name(app_mode_t mode) {
     return (mode == APP_MODE_WIRELESS) ? "Wireless Research" : "NAVEE Control";
+}
+
+void app_mode_request_switch(void) {
+    app_mode_t next = (s_current == APP_MODE_NAVEE) ? APP_MODE_WIRELESS : APP_MODE_NAVEE;
+    ESP_LOGW(TAG, "BOOT held - switching to %s and rebooting", app_mode_name(next));
+    s_rtc_magic = RTC_MAGIC;
+    s_rtc_mode = next;
+    vTaskDelay(pdMS_TO_TICKS(150));
+    esp_restart();
 }
 
 static void boot_watcher_task(void *arg) {
@@ -91,7 +72,7 @@ static void boot_watcher_task(void *arg) {
         if (gpio_get_level(NAVEE_BOOT_GPIO) == NAVEE_ACTIVE_LEVEL) {
             held_ms += NAVEE_POLL_MS;
             if (!fired && held_ms >= NAVEE_HOLD_MS) {
-                fired = true;            // one switch per press
+                fired = true;
                 app_mode_request_switch();
             }
         } else {
@@ -103,9 +84,7 @@ static void boot_watcher_task(void *arg) {
 }
 
 void app_mode_start_boot_watcher(void) {
-    app_mode_t m = app_mode_get();
-    ESP_LOGI(TAG, "personality = %s (hold BOOT %d s to switch)",
-             app_mode_name(m), NAVEE_HOLD_MS / 1000);
+    ESP_LOGI(TAG, "running as %s (hold BOOT %d s to switch)", app_mode_name(s_current), NAVEE_HOLD_MS / 1000);
     xTaskCreate(boot_watcher_task, "navee_boot_sw", 2560, NULL, 5, NULL);
 }
 
